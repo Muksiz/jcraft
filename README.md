@@ -48,5 +48,6 @@ Rebuild with `scripts/build-mod.sh flyspeed` and commit the jar in `mods/`.
 `/gamble <1–64>` bets that many of your own golden carrots on a coin flip. The bet is taken at
 once and announced in chat; 3 seconds later the result is announced. A win pays back double the
 bet, a loss keeps it. One gamble at a time per player.
+`/gamble all` bets every golden carrot in your inventory, even more than 64.
 
 Rebuild with `scripts/build-mod.sh gamble` and commit the jar in `mods/`.

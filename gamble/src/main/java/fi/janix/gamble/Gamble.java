@@ -26,6 +26,7 @@ import net.minecraft.world.item.Items;
 
 /**
  * /gamble <1-64>   bet that many of your own golden carrots on a coin flip.
+ * /gamble all      bet every golden carrot in your inventory, however many.
  *
  * The bet is taken from the inventory straight away, so it can't be dropped or moved while the
  * coin is in the air. After 3 seconds the result is announced: a win pays back double the bet,
@@ -52,8 +53,10 @@ public class Gamble implements ModInitializer {
 	public void onInitialize() {
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
 				dispatcher.register(Commands.literal("gamble")
+						.then(Commands.literal("all")
+								.executes(ctx -> gamble(ctx, 0)))
 						.then(Commands.argument("amount", IntegerArgumentType.integer(1, MAX_BET))
-								.executes(Gamble::gamble))));
+								.executes(ctx -> gamble(ctx, IntegerArgumentType.getInteger(ctx, "amount"))))));
 
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			tick++;
@@ -64,14 +67,21 @@ public class Gamble implements ModInitializer {
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> settle(server, null));
 	}
 
-	private static int gamble(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+	/** Bets bet golden carrots; bet 0 bets all of them. */
+	private static int gamble(CommandContext<CommandSourceStack> ctx, int bet) throws CommandSyntaxException {
 		ServerPlayer player = ctx.getSource().getPlayerOrException();
-		int bet = IntegerArgumentType.getInteger(ctx, "amount");
 		if (PENDING.containsKey(player.getUUID())) {
 			throw BUSY.create();
 		}
 
 		int have = count(player, 0);
+		if (bet == 0) {
+			if (have == 0) {
+				ctx.getSource().sendFailure(Component.literal("You don't have any golden carrots"));
+				return 0;
+			}
+			bet = have;
+		}
 		if (have < bet) {
 			ctx.getSource().sendFailure(Component.literal(
 					"You only have " + carrots(have) + " (you tried to bet " + bet + ")"));
